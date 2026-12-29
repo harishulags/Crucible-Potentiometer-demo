@@ -99,8 +99,12 @@
       };
     }
 
-    function isInsideRect(pos, r) {
-      return pos.x >= r.x && pos.x <= r.x + r.w && pos.y >= r.y && pos.y <= r.y + r.h;
+    function pointerInRect(x, y, rect) {
+      return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+    }
+
+    function wiperHitsCrust(t) {
+      return crusts.some((c) => c.w > 0 && t >= c.t && t <= c.t + c.w);
     }
 
     function updateWiperFromX(mx) {
@@ -139,9 +143,9 @@
       if (distToKnob <= slider.knobR + 4 || onTrack) {
         slider.dragging = true;
         updateWiperFromX(pos.x);
-      } else if (isInsideRect(pos, switchBtn)) {
+      } else if (pointerInRect(pos.x, pos.y, switchBtn)) {
         toggleSwitch();
-      } else if (isInsideRect(pos, restartBtn)) {
+      } else if (pointerInRect(pos.x, pos.y, restartBtn)) {
         restart();
       }
     });
@@ -184,8 +188,7 @@
       }
 
       const t = state.wiper;
-      const onCrust = crusts.some((c) => t >= c.t && t <= c.t + c.w);
-      if (onCrust) {
+      if (wiperHitsCrust(t)) {
         state.voltageError = (Math.random() - 0.5) * 18;
         state.integrity = Math.max(0, state.integrity - 18 * dt);
       } else {
