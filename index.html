@@ -183,6 +183,7 @@
       state.targetShifted = false;
       crusts = lvl.crusts.map((c) => ({ ...c }));
       mirrors = lvl.mirrors.map((m) => ({ ...m }));
+      beamPoints = [];
       sparks = [];
     }
 
@@ -231,7 +232,7 @@
       spawnSpark(slider.x + state.wiper * slider.w, slider.y + slider.h / 2);
     });
 
-    canvas.addEventListener('mouseup', () => {
+    window.addEventListener('mouseup', () => {
       slider.dragging = false;
     });
 
