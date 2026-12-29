@@ -57,6 +57,12 @@
       { t: 0.68, w: 0.07 }
     ];
 
+    const mirrors = [
+      { x: 240, y: 165, angle: Math.PI / 4 },
+      { x: 480, y: 165, angle: 0 },
+      { x: 720, y: 165, angle: -Math.PI / 4 }
+    ];
+
     const slider = {
       x: 280,
       y: 320,
@@ -101,6 +107,9 @@
     function toggleSwitch() {
       state.switchOn = !state.switchOn;
       state.switchFlash = 1;
+      mirrors.forEach((m) => {
+        m.angle += Math.PI / 4; // rotate +45 degrees
+      });
     }
 
     function restart() {
@@ -319,6 +328,27 @@
         canvas.width / 2,
         200
       );
+
+      // Mirror array (angled lines rotated +45 deg per switch toggle)
+      mirrors.forEach((m) => {
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.angle);
+        ctx.strokeStyle = '#88c0d0';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-24, 0);
+        ctx.lineTo(24, 0);
+        ctx.stroke();
+
+        // Mirror pivot hub
+        ctx.beginPath();
+        ctx.arc(0, 0, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#d4a36a';
+        ctx.fill();
+        ctx.restore();
+      });
 
       // Sync meter bar
       const syncW = 300;
