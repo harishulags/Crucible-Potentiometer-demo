@@ -127,6 +127,13 @@
       h: 28
     };
 
+    const overlayBtn = {
+      x: 380,
+      y: 300,
+      w: 200,
+      h: 46
+    };
+
     let lastTime = 0;
 
     function getMousePos(e) {
@@ -185,6 +192,22 @@
 
     canvas.addEventListener('mousedown', (e) => {
       const pos = getMousePos(e);
+
+      if (state.mode !== 'play') {
+        if (pointerInRect(pos.x, pos.y, overlayBtn)) {
+          if (state.mode === 'menu') {
+            loadLevel(0, 'play');
+          } else if (state.mode === 'levelClear') {
+            loadLevel(state.level, 'play');
+          } else {
+            loadLevel(0, 'play');
+          }
+        } else if (pointerInRect(pos.x, pos.y, restartBtn)) {
+          restart();
+        }
+        return;
+      }
+
       const knobX = slider.x + state.wiper * slider.w;
       const knobY = slider.y + slider.h / 2;
       const distToKnob = Math.hypot(pos.x - knobX, pos.y - knobY);
@@ -269,6 +292,14 @@
         state.targetA = [...lvl.shiftTargetA];
         state.targetB = [...lvl.shiftTargetB];
         state.targetShifted = true;
+      }
+
+      if (state.mode === 'play') {
+        if (state.sync >= 100) {
+          state.mode = state.level < levels.length ? 'levelClear' : 'win';
+        } else if (state.integrity <= 0 || state.timer >= state.timeLimit) {
+          state.mode = 'lose';
+        }
       }
 
       traceBeam(dt);
@@ -698,6 +729,59 @@
       ctx.font = '13px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Drag / A-D: Wiper  •  Click / Space: Switch Mirror  •  R: Restart', canvas.width / 2, canvas.height - 20);
+
+      // Centered overlays for menu/play, level clear, victory, and game over
+      if (state.mode !== 'play') {
+        ctx.fillStyle = 'rgba(10, 12, 16, 0.72)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const boxW = 360;
+        const boxH = 190;
+        const boxX = (canvas.width - boxW) / 2;
+        const boxY = (canvas.height - boxH) / 2;
+
+        ctx.fillStyle = '#1f242d';
+        ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.strokeStyle = '#9c6f41';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+        let title = 'CRUCIBLE POTENTIOMETER';
+        let subtitle = 'Balance Motor A & B to reach 100% Sync';
+        let btnLabel = 'PLAY';
+
+        if (state.mode === 'levelClear') {
+          title = 'LEVEL CLEAR';
+          subtitle = `Level ${state.level} synced in ${state.timer.toFixed(1)}s`;
+          btnLabel = 'NEXT LEVEL';
+        } else if (state.mode === 'win') {
+          title = 'VICTORY';
+          subtitle = 'All levels stabilized!';
+          btnLabel = 'RESTART (R)';
+        } else if (state.mode === 'lose') {
+          title = 'GAME OVER';
+          subtitle = state.integrity <= 0 ? 'Integrity depleted' : 'Time expired';
+          btnLabel = 'RESTART (R)';
+        }
+
+        ctx.fillStyle = state.mode === 'lose' ? '#bf616a' : (state.mode === 'menu' ? '#f0c27b' : '#a3be8c');
+        ctx.font = 'bold 26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(title, canvas.width / 2, boxY + 52);
+
+        ctx.fillStyle = '#d8dee9';
+        ctx.font = '14px sans-serif';
+        ctx.fillText(subtitle, canvas.width / 2, boxY + 88);
+
+        ctx.fillStyle = '#d4a36a';
+        ctx.fillRect(overlayBtn.x, overlayBtn.y, overlayBtn.w, overlayBtn.h);
+        ctx.strokeStyle = '#5a3f28';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(overlayBtn.x, overlayBtn.y, overlayBtn.w, overlayBtn.h);
+        ctx.fillStyle = '#111318';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText(btnLabel, overlayBtn.x + overlayBtn.w / 2, overlayBtn.y + overlayBtn.h / 2);
+      }
     }
 
     function loop(timestamp) {
