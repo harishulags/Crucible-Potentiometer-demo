@@ -49,13 +49,18 @@
       targetB: [50, 70],
       sync: 0,
       voltageError: 0,
-      switchFlash: 0
+      switchFlash: 0,
+      targetShifted: false,
+      timeLimit: 90,
+      crustRate: 1
     };
 
     const levels = [
       {
         targetA: [20, 60],
         targetB: [40, 80],
+        timeLimit: 90,
+        crustRate: 1,
         crusts: [
           { t: 0.25, w: 0.06 }
         ],
@@ -64,17 +69,19 @@
         ]
       },
       {
-        targetA: [60, 78],
-        targetB: [22, 40],
+        targetA: [58, 70],
+        targetB: [30, 42],
+        timeLimit: 45,
+        crustRate: 1.8,
+        shiftTargetA: [28, 40],
+        shiftTargetB: [60, 72],
         crusts: [
-          { t: 0.14, w: 0.07 },
-          { t: 0.44, w: 0.08 },
-          { t: 0.74, w: 0.07 }
+          { t: 0.16, w: 0.07 },
+          { t: 0.64, w: 0.07 }
         ],
         mirrors: [
-          { x: 220, y: 165, angle: 0 },
-          { x: 480, y: 165, angle: Math.PI / 4 },
-          { x: 740, y: 165, angle: Math.PI / 2 }
+          { x: 340, y: 165, angle: Math.PI / 4 },
+          { x: 620, y: 165, angle: 0 }
         ]
       }
     ];
@@ -164,6 +171,9 @@
       state.switchFlash = 0;
       state.targetA = [...lvl.targetA];
       state.targetB = [...lvl.targetB];
+      state.timeLimit = lvl.timeLimit;
+      state.crustRate = lvl.crustRate;
+      state.targetShifted = false;
       crusts = lvl.crusts.map((c) => ({ ...c }));
       mirrors = lvl.mirrors.map((m) => ({ ...m }));
       sparks = [];
@@ -232,7 +242,7 @@
       const t = state.wiper;
       if (wiperHitsCrust(t)) {
         state.voltageError = (Math.random() - 0.5) * 18;
-        state.integrity = Math.max(0, state.integrity - 18 * dt);
+        state.integrity = Math.max(0, state.integrity - 18 * state.crustRate * dt);
       } else {
         state.voltageError = 0;
       }
@@ -251,6 +261,14 @@
         state.sync = Math.min(100, state.sync + 25 * dt);
       } else {
         state.sync = Math.max(0, state.sync - 10 * dt);
+      }
+
+      // Shift target once at 50% sync on levels that define a shift
+      const lvl = levels[state.level - 1];
+      if (lvl.shiftTargetA && !state.targetShifted && state.sync >= 50) {
+        state.targetA = [...lvl.shiftTargetA];
+        state.targetB = [...lvl.shiftTargetB];
+        state.targetShifted = true;
       }
 
       traceBeam(dt);
