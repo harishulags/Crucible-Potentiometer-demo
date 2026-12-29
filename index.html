@@ -54,16 +54,13 @@
 
     const levels = [
       {
-        targetA: [30, 50],
-        targetB: [50, 70],
+        targetA: [20, 60],
+        targetB: [40, 80],
         crusts: [
-          { t: 0.22, w: 0.06 },
-          { t: 0.68, w: 0.07 }
+          { t: 0.25, w: 0.06 }
         ],
         mirrors: [
-          { x: 240, y: 165, angle: Math.PI / 4 },
-          { x: 480, y: 165, angle: 0 },
-          { x: 720, y: 165, angle: -Math.PI / 4 }
+          { x: 480, y: 165, angle: Math.PI / 4 }
         ]
       },
       {
@@ -656,6 +653,12 @@
       ctx.fillStyle = '#e5e9f0';
       ctx.font = '13px sans-serif';
       ctx.fillText('Restart (R)', restartBtn.x + restartBtn.w / 2, restartBtn.y + restartBtn.h / 2);
+
+      // Bottom control hint
+      ctx.fillStyle = '#c0c8d4';
+      ctx.font = '13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Drag / A-D: Wiper  •  Click / Space: Switch Mirror  •  R: Restart', canvas.width / 2, canvas.height - 20);
     }
 
     function loop(timestamp) {
