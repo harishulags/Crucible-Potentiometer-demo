@@ -63,6 +63,9 @@
       { x: 720, y: 165, angle: -Math.PI / 4 }
     ];
 
+    const emitter = { x: 80, y: 165, dx: 1, dy: 0 };
+    let beamPoints = [];
+
     const slider = {
       x: 280,
       y: 320,
@@ -121,6 +124,8 @@
       state.switchOn = false;
       state.sync = 0;
       state.voltageError = 0;
+      crusts[0] = { t: 0.22, w: 0.06 };
+      crusts[1] = { t: 0.68, w: 0.07 };
     }
 
     canvas.addEventListener('mousedown', (e) => {
@@ -201,6 +206,89 @@
         state.sync = Math.min(100, state.sync + 25 * dt);
       } else {
         state.sync = Math.max(0, state.sync - 10 * dt);
+      }
+
+      traceBeam(dt);
+    }
+
+    function intersectRaySegment(ox, oy, dx, dy, x1, y1, x2, y2) {
+      const sx = x2 - x1;
+      const sy = y2 - y1;
+      const denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-6) return null;
+      const qx = x1 - ox;
+      const qy = y1 - oy;
+      const t = (qx * sy - qy * sx) / denom;
+      const u = (qx * dy - qy * dx) / denom;
+      if (t > 1 && u >= 0 && u <= 1) {
+        return { t, x: ox + dx * t, y: oy + dy * t };
+      }
+      return null;
+    }
+
+    function traceBeam(dt) {
+      beamPoints = [{ x: emitter.x, y: emitter.y }];
+      let ox = emitter.x;
+      let oy = emitter.y;
+      let dx = emitter.dx;
+      let dy = emitter.dy;
+      const maxLen = 1200;
+
+      for (let bounce = 0; bounce < 6; bounce++) {
+        let closest = null;
+        let hitMirror = null;
+
+        // Check mirror hits
+        for (const m of mirrors) {
+          const half = 24;
+          const cos = Math.cos(m.angle);
+          const sin = Math.sin(m.angle);
+          const x1 = m.x - cos * half;
+          const y1 = m.y - sin * half;
+          const x2 = m.x + cos * half;
+          const y2 = m.y + sin * half;
+          const hit = intersectRaySegment(ox, oy, dx, dy, x1, y1, x2, y2);
+          if (hit && (!closest || hit.t < closest.t)) {
+            closest = hit;
+            hitMirror = m;
+          }
+        }
+
+        const segLen = closest ? closest.t : maxLen;
+        const ex = ox + dx * segLen;
+        const ey = oy + dy * segLen;
+
+        // Shrink any crust touched by this beam segment
+        for (const c of crusts) {
+          if (c.w <= 0) continue;
+          const cx = slider.x + c.t * slider.w;
+          const cw = c.w * slider.w;
+          const cy = slider.y - 2;
+          const ch = slider.h + 4;
+          const hitTop = intersectRaySegment(ox, oy, dx, dy, cx, cy, cx + cw, cy);
+          const hitBot = intersectRaySegment(ox, oy, dx, dy, cx, cy + ch, cx + cw, cy + ch);
+          const hitLeft = intersectRaySegment(ox, oy, dx, dy, cx, cy, cx, cy + ch);
+          const hitRight = intersectRaySegment(ox, oy, dx, dy, cx + cw, cy, cx + cw, cy + ch);
+          const crustHit = [hitTop, hitBot, hitLeft, hitRight].find((h) => h && h.t <= segLen);
+          if (crustHit) {
+            const shrink = 0.04 * dt;
+            c.t += shrink / 2;
+            c.w = Math.max(0, c.w - shrink);
+          }
+        }
+
+        beamPoints.push({ x: ex, y: ey });
+
+        if (!closest || !hitMirror) break;
+
+        // Reflect direction off mirror normal
+        const nx = -Math.sin(hitMirror.angle);
+        const ny = Math.cos(hitMirror.angle);
+        const dot = dx * nx + dy * ny;
+        dx = dx - 2 * dot * nx;
+        dy = dy - 2 * dot * ny;
+        ox = closest.x;
+        oy = closest.y;
       }
     }
 
@@ -328,6 +416,28 @@
         canvas.width / 2,
         200
       );
+
+      // Fixed emitter nozzle
+      ctx.fillStyle = '#9c6f41';
+      ctx.fillRect(emitter.x - 16, emitter.y - 10, 18, 20);
+      ctx.fillStyle = '#ff9c42';
+      ctx.fillRect(emitter.x, emitter.y - 5, 5, 10);
+
+      // Orange beam from emitter bouncing off mirrors
+      if (beamPoints.length >= 2) {
+        ctx.save();
+        ctx.strokeStyle = '#ff7b1c';
+        ctx.shadowColor = 'rgba(255, 120, 20, 0.9)';
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(beamPoints[0].x, beamPoints[0].y);
+        for (let i = 1; i < beamPoints.length; i++) {
+          ctx.lineTo(beamPoints[i].x, beamPoints[i].y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Mirror array (angled lines rotated +45 deg per switch toggle)
       mirrors.forEach((m) => {
