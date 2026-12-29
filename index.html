@@ -65,6 +65,18 @@
 
     const emitter = { x: 80, y: 165, dx: 1, dy: 0 };
     let beamPoints = [];
+    let sparks = [];
+
+    function spawnSpark(x, y) {
+      if (sparks.length > 60) sparks.shift();
+      sparks.push({
+        x,
+        y,
+        vx: (Math.random() - 0.5) * 140,
+        vy: -Math.random() * 120 - 20,
+        life: 0.35 + Math.random() * 0.25
+      });
+    }
 
     const slider = {
       x: 280,
@@ -130,6 +142,7 @@
       state.voltageError = 0;
       crusts[0] = { t: 0.22, w: 0.06 };
       crusts[1] = { t: 0.68, w: 0.07 };
+      sparks = [];
     }
 
     canvas.addEventListener('mousedown', (e) => {
@@ -154,6 +167,7 @@
       if (!slider.dragging) return;
       const pos = getMousePos(e);
       updateWiperFromX(pos.x);
+      spawnSpark(slider.x + state.wiper * slider.w, slider.y + slider.h / 2);
     });
 
     canvas.addEventListener('mouseup', () => {
@@ -212,6 +226,16 @@
       }
 
       traceBeam(dt);
+
+      // Update sparks
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy += 260 * dt;
+        s.life -= dt;
+        if (s.life <= 0) sparks.splice(i, 1);
+      }
     }
 
     function intersectRaySegment(ox, oy, dx, dy, x1, y1, x2, y2) {
@@ -277,6 +301,7 @@
             const shrink = 0.04 * dt;
             c.t += shrink / 2;
             c.w = Math.max(0, c.w - shrink);
+            if (Math.random() < 0.4) spawnSpark(crustHit.x, crustHit.y);
           }
         }
 
@@ -584,6 +609,12 @@
         switchBtn.x + switchBtn.w / 2,
         switchBtn.y + switchBtn.h / 2
       );
+
+      // Sparks
+      sparks.forEach((s) => {
+        ctx.fillStyle = `rgba(255, 190, 90, ${Math.min(1, s.life * 2)})`;
+        ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3);
+      });
 
       // Restart button
       ctx.fillStyle = '#3b4252';
