@@ -46,7 +46,8 @@
       angleA: 0,
       angleB: 0,
       targetA: [30, 50],
-      targetB: [50, 70]
+      targetB: [50, 70],
+      sync: 0
     };
 
     const slider = {
@@ -101,6 +102,7 @@
       state.integrity = 100;
       state.wiper = 0.5;
       state.switchOn = false;
+      state.sync = 0;
     }
 
     canvas.addEventListener('mousedown', (e) => {
@@ -161,6 +163,15 @@
       // Spin speed proportional to current voltage (rad/s)
       state.angleA += (motorA / 100) * 10 * dt;
       state.angleB += (motorB / 100) * 10 * dt;
+
+      // Sync fills up only when both motors are inside their target range
+      const aInRange = motorA >= state.targetA[0] && motorA <= state.targetA[1];
+      const bInRange = motorB >= state.targetB[0] && motorB <= state.targetB[1];
+      if (aInRange && bInRange) {
+        state.sync = Math.min(100, state.sync + 25 * dt);
+      } else {
+        state.sync = Math.max(0, state.sync - 10 * dt);
+      }
     }
 
     function drawMotor(x, y, r, angle, label, voltage, target) {
@@ -287,6 +298,22 @@
         canvas.width / 2,
         200
       );
+
+      // Sync meter bar
+      const syncW = 300;
+      const syncH = 14;
+      const syncX = (canvas.width - syncW) / 2;
+      const syncY = 232;
+      ctx.fillStyle = '#2e3440';
+      ctx.fillRect(syncX, syncY, syncW, syncH);
+      ctx.fillStyle = state.sync >= 100 ? '#a3be8c' : '#ebcb8b';
+      ctx.fillRect(syncX, syncY, syncW * (state.sync / 100), syncH);
+      ctx.strokeStyle = '#4c566a';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(syncX, syncY, syncW, syncH);
+      ctx.fillStyle = '#e5e9f0';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(`SYNC: ${Math.round(state.sync)}%`, canvas.width / 2, syncY - 12);
 
       // Potentiometer voltage calculation (t from 0 to 1)
       const t = state.wiper;
