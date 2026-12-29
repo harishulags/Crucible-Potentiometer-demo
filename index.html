@@ -47,8 +47,14 @@
       angleB: 0,
       targetA: [30, 50],
       targetB: [50, 70],
-      sync: 0
+      sync: 0,
+      voltageError: 0
     };
+
+    const crusts = [
+      { t: 0.22, w: 0.06 },
+      { t: 0.68, w: 0.07 }
+    ];
 
     const slider = {
       x: 280,
@@ -103,6 +109,7 @@
       state.wiper = 0.5;
       state.switchOn = false;
       state.sync = 0;
+      state.voltageError = 0;
     }
 
     canvas.addEventListener('mousedown', (e) => {
@@ -157,8 +164,16 @@
       }
 
       const t = state.wiper;
-      const motorA = 100 * (1 - t);
-      const motorB = 100 * t;
+      const onCrust = crusts.some((c) => t >= c.t && t <= c.t + c.w);
+      if (onCrust) {
+        state.voltageError = (Math.random() - 0.5) * 18;
+        state.integrity = Math.max(0, state.integrity - 18 * dt);
+      } else {
+        state.voltageError = 0;
+      }
+
+      const motorA = Math.max(0, Math.min(100, 100 * (1 - t) + state.voltageError));
+      const motorB = Math.max(0, Math.min(100, 100 * t - state.voltageError));
 
       // Spin speed proportional to current voltage (rad/s)
       state.angleA += (motorA / 100) * 10 * dt;
@@ -317,8 +332,8 @@
 
       // Potentiometer voltage calculation (t from 0 to 1)
       const t = state.wiper;
-      const motorA = 100 * (1 - t);
-      const motorB = 100 * t;
+      const motorA = Math.max(0, Math.min(100, 100 * (1 - t) + state.voltageError));
+      const motorB = Math.max(0, Math.min(100, 100 * t - state.voltageError));
 
       // Molten-slag potentiometer bar
       ctx.save();
@@ -339,6 +354,17 @@
       ctx.fillStyle = slagGrad;
       ctx.fillRect(slider.x, slider.y, slider.w, slider.h);
       ctx.restore();
+
+      // Crusts (dark rectangles on the potentiometer track)
+      crusts.forEach((c) => {
+        const cx = slider.x + c.t * slider.w;
+        const cw = c.w * slider.w;
+        ctx.fillStyle = '#231f1e';
+        ctx.fillRect(cx, slider.y - 2, cw, slider.h + 4);
+        ctx.strokeStyle = '#5a463a';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cx, slider.y - 2, cw, slider.h + 4);
+      });
 
       // End-cap terminals
       ctx.fillStyle = '#9c6f41';
