@@ -151,8 +151,54 @@
       }
     }
 
+    function drawBackground() {
+      // Dark gray background
+      ctx.fillStyle = '#1f2228';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle orange glow
+      const glow = ctx.createRadialGradient(
+        canvas.width / 2, canvas.height * 0.65, 20,
+        canvas.width / 2, canvas.height * 0.65, 420
+      );
+      glow.addColorStop(0, 'rgba(255, 130, 45, 0.16)');
+      glow.addColorStop(0.5, 'rgba(255, 100, 20, 0.06)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Horizontal bronze pipes
+      const pipes = [
+        { y: 78, h: 18 },
+        { y: 120, h: 10 },
+        { y: 452, h: 14 },
+        { y: 484, h: 24 }
+      ];
+
+      pipes.forEach((p) => {
+        const grad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        grad.addColorStop(0, '#5a3f28');
+        grad.addColorStop(0.3, '#b8834d');
+        grad.addColorStop(0.5, '#d4a36a');
+        grad.addColorStop(0.8, '#6e4c2e');
+        grad.addColorStop(1, '#3b2818');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, p.y, canvas.width, p.h);
+
+        // Pipe flange rings
+        ctx.fillStyle = '#4a331f';
+        for (let fx = 120; fx < canvas.width; fx += 240) {
+          ctx.fillRect(fx, p.y - 3, 10, p.h + 6);
+          ctx.fillStyle = '#9c6f41';
+          ctx.fillRect(fx + 2, p.y - 2, 3, p.h + 4);
+          ctx.fillStyle = '#4a331f';
+        }
+      });
+    }
+
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBackground();
 
       // Header text
       ctx.fillStyle = '#e5e9f0';
