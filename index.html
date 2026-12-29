@@ -121,10 +121,10 @@
     };
 
     const restartBtn = {
-      x: 820,
-      y: 24,
+      x: 834,
+      y: 8,
       w: 112,
-      h: 34
+      h: 28
     };
 
     let lastTime = 0;
@@ -554,6 +554,27 @@
       const t = state.wiper;
       const motorA = Math.max(0, Math.min(100, 100 * (1 - t) + state.voltageError));
       const motorB = Math.max(0, Math.min(100, 100 * t - state.voltageError));
+
+      // Top HUD bar with monospace text
+      ctx.fillStyle = 'rgba(17, 19, 24, 0.9)';
+      ctx.fillRect(0, 0, canvas.width, 44);
+      ctx.strokeStyle = '#3b4252';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, 44);
+      ctx.lineTo(canvas.width, 44);
+      ctx.stroke();
+
+      ctx.fillStyle = '#e5e9f0';
+      ctx.font = '13px monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        `LVL:${state.level}  MOT A:${motorA.toFixed(0).padStart(3, ' ')}V  MOT B:${motorB.toFixed(0).padStart(3, ' ')}V  SYNC:${Math.round(state.sync).toString().padStart(3, ' ')}%  INT:${Math.round(state.integrity).toString().padStart(3, ' ')}%  TIME:${state.timer.toFixed(1)}s/${state.timeLimit}s`,
+        16,
+        22
+      );
+      ctx.textAlign = 'center';
 
       // Molten-slag potentiometer bar
       ctx.save();
