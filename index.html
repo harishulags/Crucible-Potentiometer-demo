@@ -42,7 +42,9 @@
       timer: 0,
       integrity: 100,
       wiper: 0.5,
-      switchOn: false
+      switchOn: false,
+      angleA: 0,
+      angleB: 0
     };
 
     const slider = {
@@ -149,6 +151,59 @@
       if (state.mode === 'play') {
         state.timer += dt;
       }
+
+      const t = state.wiper;
+      const motorA = 100 * (1 - t);
+      const motorB = 100 * t;
+
+      // Spin speed proportional to current voltage (rad/s)
+      state.angleA += (motorA / 100) * 10 * dt;
+      state.angleB += (motorB / 100) * 10 * dt;
+    }
+
+    function drawMotor(x, y, r, angle, label, voltage) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Outer housing
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#262b33';
+      ctx.fill();
+      ctx.strokeStyle = '#9c6f41';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Rotating inner lines (rotor blades)
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.strokeStyle = '#ff9c42';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(r - 8, 0);
+        ctx.stroke();
+        ctx.rotate((Math.PI * 2) / 3);
+      }
+      ctx.restore();
+
+      // Center hub
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#d4a36a';
+      ctx.fill();
+
+      // Label below motor
+      ctx.fillStyle = '#e5e9f0';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, 0, r + 18);
+      ctx.fillStyle = '#f0c27b';
+      ctx.font = '12px sans-serif';
+      ctx.fillText(`${voltage.toFixed(0)}V`, 0, r + 34);
+
+      ctx.restore();
     }
 
     function drawBackground() {
@@ -244,6 +299,11 @@
       ctx.fillStyle = '#9c6f41';
       ctx.fillRect(slider.x - 14, slider.y - 10, 8, slider.h + 20);
       ctx.fillRect(slider.x + slider.w + 6, slider.y - 10, 8, slider.h + 20);
+
+      // Motor A & Motor B circles at ends of the track
+      const motorY = slider.y + slider.h / 2;
+      drawMotor(slider.x - 66, motorY, 34, state.angleA, 'Motor A', motorA);
+      drawMotor(slider.x + slider.w + 66, motorY, 34, state.angleB, 'Motor B', motorB);
 
       // Draggable wiper handle
       const knobX = slider.x + t * slider.w;
