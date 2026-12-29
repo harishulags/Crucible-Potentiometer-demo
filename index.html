@@ -48,7 +48,8 @@
       targetA: [30, 50],
       targetB: [50, 70],
       sync: 0,
-      voltageError: 0
+      voltageError: 0,
+      switchFlash: 0
     };
 
     const crusts = [
@@ -99,6 +100,7 @@
 
     function toggleSwitch() {
       state.switchOn = !state.switchOn;
+      state.switchFlash = 1;
     }
 
     function restart() {
@@ -161,6 +163,10 @@
     function update(dt) {
       if (state.mode === 'play') {
         state.timer += dt;
+      }
+
+      if (state.switchFlash > 0) {
+        state.switchFlash = Math.max(0, state.switchFlash - 4 * dt);
       }
 
       const t = state.wiper;
@@ -413,8 +419,21 @@
       ctx.textAlign = 'center';
 
       // Switch button
+      ctx.save();
+      if (state.switchFlash > 0) {
+        ctx.shadowColor = 'rgba(255, 220, 140, 0.9)';
+        ctx.shadowBlur = 20 * state.switchFlash;
+      }
       ctx.fillStyle = state.switchOn ? '#a3be8c' : '#bf616a';
       ctx.fillRect(switchBtn.x, switchBtn.y, switchBtn.w, switchBtn.h);
+      if (state.switchFlash > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${state.switchFlash * 0.7})`;
+        ctx.fillRect(switchBtn.x, switchBtn.y, switchBtn.w, switchBtn.h);
+      }
+      ctx.strokeStyle = '#d8dee9';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(switchBtn.x, switchBtn.y, switchBtn.w, switchBtn.h);
+      ctx.restore();
       ctx.fillStyle = '#111318';
       ctx.font = 'bold 15px sans-serif';
       ctx.fillText(
