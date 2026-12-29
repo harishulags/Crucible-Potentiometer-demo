@@ -215,26 +215,71 @@
         200
       );
 
-      // Slider track
-      ctx.fillStyle = '#2e3440';
-      ctx.fillRect(slider.x, slider.y, slider.w, slider.h);
-      ctx.fillStyle = '#88c0d0';
-      ctx.fillRect(slider.x, slider.y, slider.w * state.wiper, slider.h);
+      // Potentiometer voltage calculation (t from 0 to 1)
+      const t = state.wiper;
+      const motorA = 100 * (1 - t);
+      const motorB = 100 * t;
 
-      // Slider knob
-      const knobX = slider.x + state.wiper * slider.w;
+      // Molten-slag potentiometer bar
+      ctx.save();
+      // Outer dark casing
+      ctx.fillStyle = '#2b241d';
+      ctx.fillRect(slider.x - 10, slider.y - 8, slider.w + 20, slider.h + 16);
+      ctx.strokeStyle = '#7a5837';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(slider.x - 10, slider.y - 8, slider.w + 20, slider.h + 16);
+
+      // Glowing molten-slag core
+      ctx.shadowColor = 'rgba(255, 110, 20, 0.85)';
+      ctx.shadowBlur = 18;
+      const slagGrad = ctx.createLinearGradient(slider.x, slider.y, slider.x, slider.y + slider.h);
+      slagGrad.addColorStop(0, '#ffae42');
+      slagGrad.addColorStop(0.5, '#ff6a00');
+      slagGrad.addColorStop(1, '#c93800');
+      ctx.fillStyle = slagGrad;
+      ctx.fillRect(slider.x, slider.y, slider.w, slider.h);
+      ctx.restore();
+
+      // End-cap terminals
+      ctx.fillStyle = '#9c6f41';
+      ctx.fillRect(slider.x - 14, slider.y - 10, 8, slider.h + 20);
+      ctx.fillRect(slider.x + slider.w + 6, slider.y - 10, 8, slider.h + 20);
+
+      // Draggable wiper handle
+      const knobX = slider.x + t * slider.w;
       const knobY = slider.y + slider.h / 2;
+
+      // Handle stem
+      ctx.fillStyle = '#d4a36a';
+      ctx.fillRect(knobX - 4, slider.y - 18, 8, slider.h + 36);
+
+      // Handle grip circle
       ctx.beginPath();
       ctx.arc(knobX, knobY, slider.knobR, 0, Math.PI * 2);
-      ctx.fillStyle = slider.dragging ? '#eceff4' : '#d8dee9';
+      ctx.fillStyle = slider.dragging ? '#ffd59a' : '#d8b07a';
       ctx.fill();
-      ctx.strokeStyle = '#4c566a';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#5a3f28';
+      ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ctx.fillStyle = '#9aa5b1';
-      ctx.font = '13px sans-serif';
-      ctx.fillText(`Wiper: ${Math.round(state.wiper * 100)}% (A / D or drag)`, canvas.width / 2, slider.y - 24);
+      // Inner rivet
+      ctx.beginPath();
+      ctx.arc(knobX, knobY, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#3b2818';
+      ctx.fill();
+
+      // Readouts
+      ctx.fillStyle = '#f0c27b';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(`t = ${t.toFixed(2)}  (A / D or drag wiper)`, canvas.width / 2, slider.y - 32);
+
+      ctx.fillStyle = '#e5e9f0';
+      ctx.font = '14px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Motor A: ${motorA.toFixed(0)}V`, slider.x, slider.y + slider.h + 34);
+      ctx.textAlign = 'right';
+      ctx.fillText(`Motor B: ${motorB.toFixed(0)}V`, slider.x + slider.w, slider.y + slider.h + 34);
+      ctx.textAlign = 'center';
 
       // Switch button
       ctx.fillStyle = state.switchOn ? '#a3be8c' : '#bf616a';
