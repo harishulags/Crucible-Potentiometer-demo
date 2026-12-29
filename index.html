@@ -44,7 +44,9 @@
       wiper: 0.5,
       switchOn: false,
       angleA: 0,
-      angleB: 0
+      angleB: 0,
+      targetA: [30, 50],
+      targetB: [50, 70]
     };
 
     const slider = {
@@ -161,9 +163,25 @@
       state.angleB += (motorB / 100) * 10 * dt;
     }
 
-    function drawMotor(x, y, r, angle, label, voltage) {
+    function drawMotor(x, y, r, angle, label, voltage, target) {
+      const inRange = voltage >= target[0] && voltage <= target[1];
+
       ctx.save();
       ctx.translate(x, y);
+
+      // Target voltage text & green/red status bar above motor
+      ctx.fillStyle = '#d8dee9';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Target: ${target[0]}-${target[1]}V`, 0, -r - 22);
+
+      const barW = 76;
+      const barH = 8;
+      ctx.fillStyle = inRange ? '#a3be8c' : '#bf616a';
+      ctx.fillRect(-barW / 2, -r - 14, barW, barH);
+      ctx.strokeStyle = '#111318';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-barW / 2, -r - 14, barW, barH);
 
       // Outer housing
       ctx.beginPath();
@@ -302,8 +320,8 @@
 
       // Motor A & Motor B circles at ends of the track
       const motorY = slider.y + slider.h / 2;
-      drawMotor(slider.x - 66, motorY, 34, state.angleA, 'Motor A', motorA);
-      drawMotor(slider.x + slider.w + 66, motorY, 34, state.angleB, 'Motor B', motorB);
+      drawMotor(slider.x - 66, motorY, 34, state.angleA, 'Motor A', motorA, state.targetA);
+      drawMotor(slider.x + slider.w + 66, motorY, 34, state.angleB, 'Motor B', motorB, state.targetB);
 
       // Draggable wiper handle
       const knobX = slider.x + t * slider.w;
