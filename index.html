@@ -40,10 +40,110 @@
       level: 1,
       mode: 'menu', // 'menu' | 'play' | 'win' | 'lose'
       timer: 0,
-      integrity: 100
+      integrity: 100,
+      wiper: 0.5,
+      switchOn: false
+    };
+
+    const slider = {
+      x: 280,
+      y: 320,
+      w: 400,
+      h: 12,
+      knobR: 14,
+      dragging: false
+    };
+
+    const switchBtn = {
+      x: 380,
+      y: 380,
+      w: 200,
+      h: 44
+    };
+
+    const restartBtn = {
+      x: 820,
+      y: 24,
+      w: 112,
+      h: 34
     };
 
     let lastTime = 0;
+
+    function getMousePos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+        y: (e.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function isInsideRect(pos, r) {
+      return pos.x >= r.x && pos.x <= r.x + r.w && pos.y >= r.y && pos.y <= r.y + r.h;
+    }
+
+    function updateWiperFromX(mx) {
+      state.wiper = Math.max(0, Math.min(1, (mx - slider.x) / slider.w));
+    }
+
+    function toggleSwitch() {
+      state.switchOn = !state.switchOn;
+    }
+
+    function restart() {
+      state.level = 1;
+      state.mode = 'play';
+      state.timer = 0;
+      state.integrity = 100;
+      state.wiper = 0.5;
+      state.switchOn = false;
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+      const pos = getMousePos(e);
+      const knobX = slider.x + state.wiper * slider.w;
+      const knobY = slider.y + slider.h / 2;
+      const distToKnob = Math.hypot(pos.x - knobX, pos.y - knobY);
+      const onTrack = pos.x >= slider.x && pos.x <= slider.x + slider.w &&
+        pos.y >= slider.y - 12 && pos.y <= slider.y + slider.h + 12;
+
+      if (distToKnob <= slider.knobR + 4 || onTrack) {
+        slider.dragging = true;
+        updateWiperFromX(pos.x);
+      } else if (isInsideRect(pos, switchBtn)) {
+        toggleSwitch();
+      } else if (isInsideRect(pos, restartBtn)) {
+        restart();
+      }
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (!slider.dragging) return;
+      const pos = getMousePos(e);
+      updateWiperFromX(pos.x);
+    });
+
+    canvas.addEventListener('mouseup', () => {
+      slider.dragging = false;
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      slider.dragging = false;
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const key = e.key.toLowerCase();
+      if (key === 'a') {
+        state.wiper = Math.max(0, state.wiper - 0.02);
+      } else if (key === 'd') {
+        state.wiper = Math.min(1, state.wiper + 0.02);
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        toggleSwitch();
+      } else if (key === 'r') {
+        restart();
+      }
+    });
 
     function update(dt) {
       if (state.mode === 'play') {
@@ -54,19 +154,62 @@
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+      // Header text
       ctx.fillStyle = '#e5e9f0';
       ctx.font = '24px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('Crucible Potentiometer', canvas.width / 2, canvas.height / 2 - 20);
+      ctx.fillText('Crucible Potentiometer', canvas.width / 2, 160);
 
       ctx.fillStyle = '#9aa5b1';
       ctx.font = '14px sans-serif';
       ctx.fillText(
         `Level: ${state.level}  |  Mode: ${state.mode}  |  Time: ${state.timer.toFixed(1)}s  |  Integrity: ${state.integrity}%`,
         canvas.width / 2,
-        canvas.height / 2 + 20
+        200
       );
+
+      // Slider track
+      ctx.fillStyle = '#2e3440';
+      ctx.fillRect(slider.x, slider.y, slider.w, slider.h);
+      ctx.fillStyle = '#88c0d0';
+      ctx.fillRect(slider.x, slider.y, slider.w * state.wiper, slider.h);
+
+      // Slider knob
+      const knobX = slider.x + state.wiper * slider.w;
+      const knobY = slider.y + slider.h / 2;
+      ctx.beginPath();
+      ctx.arc(knobX, knobY, slider.knobR, 0, Math.PI * 2);
+      ctx.fillStyle = slider.dragging ? '#eceff4' : '#d8dee9';
+      ctx.fill();
+      ctx.strokeStyle = '#4c566a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#9aa5b1';
+      ctx.font = '13px sans-serif';
+      ctx.fillText(`Wiper: ${Math.round(state.wiper * 100)}% (A / D or drag)`, canvas.width / 2, slider.y - 24);
+
+      // Switch button
+      ctx.fillStyle = state.switchOn ? '#a3be8c' : '#bf616a';
+      ctx.fillRect(switchBtn.x, switchBtn.y, switchBtn.w, switchBtn.h);
+      ctx.fillStyle = '#111318';
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText(
+        state.switchOn ? 'SWITCH: ON (Space)' : 'SWITCH: OFF (Space)',
+        switchBtn.x + switchBtn.w / 2,
+        switchBtn.y + switchBtn.h / 2
+      );
+
+      // Restart button
+      ctx.fillStyle = '#3b4252';
+      ctx.fillRect(restartBtn.x, restartBtn.y, restartBtn.w, restartBtn.h);
+      ctx.strokeStyle = '#4c566a';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(restartBtn.x, restartBtn.y, restartBtn.w, restartBtn.h);
+      ctx.fillStyle = '#e5e9f0';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('Restart (R)', restartBtn.x + restartBtn.w / 2, restartBtn.y + restartBtn.h / 2);
     }
 
     function loop(timestamp) {
